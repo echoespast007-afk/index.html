@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradePredict Pro - AI Market Prediction Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.0.4/build/global/luxon.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.2.0"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --dark-bg: #131722;
+            --darker-bg: #0c0e15;
+            --light-bg: #1e222d;
+            --border-color: #2a2e39;
+            --text-color: #d1d4dc;
+            --green: #16c784;
+            --red: #ea3943;
+            --blue: #26a69a;
+            --yellow: #f1c40f;
+            --panel-radius: 6px;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-color);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 220px 1fr 300px;
+            grid-template-rows: 50px 1fr 30px;
+            grid-template-areas: 
+                "header header header"
+                "sidebar main panels"
+                "footer footer footer";
+            height: 100vh;
+            gap: 10px;
+            padding: 10px;
+        }
+        
+        header {
+            grid-area: header;
+            background-color: var(--darker-bg);
+            border-radius: var(--panel-radius);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .logo {
+            font-weight: bold;
+            font-size: 1.5rem;
+            color: var(--blue);
+            margin-right: 30px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo i {
+            margin-right: 10px;
+        }
+        
+        .symbol-search {
+            display: flex;
+            align-items: center;
+        }
+        
+        .symbol-search select {
+            background-color: var(--light-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+        
+        .timeframe-selector {
+            display: flex;
+            margin-left: auto;
+        }
+        
+        .timeframe-btn {
+            background-color: var(--light-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 5px 10px;
+            margin: 0 2px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .timeframe-btn.active {
+            background-color: var(--blue);
+            color: white;
+        }
+        
+        sidebar {
+            grid-area: sidebar;
+            background-color: var(--darker-bg);
+            border-radius: var(--panel-radius);
+            padding: 15px;
+            overflow-y: auto;
+        }
+        
+        .indicator-list {
+            list-style: none;
+            margin-bottom: 20px;
+        }
+        
+        .indicator-list li {
+            padding: 8px 5px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+        
+        .indicator-list li i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .indicator-list li:hover {
+            background-color: var(--light-bg);
+        }
+        
+        main {
+            grid-area: main;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .chart-container {
+            flex: 1;
+            background-color: var(--darker-bg);
+            border-radius: var(--panel-radius);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .chart {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .panels {
+            grid-area: panels;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .panel {
+            background-color: var(--darker-bg);
+            border-radius: var(--panel-radius);
+            padding: 15px;
+            overflow-y: auto;
+        }
+        
+        .panel-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+        }
+        
+        .panel-title i {
+            margin-right: 10px;
+        }
+        
+        .signal {
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            background-color: var(--light-bg);
+        }
+        
+        .signal.buy {
+            border-left: 3px solid var(--green);
+        }
+        
+        .signal.sell {
+            border-left: 3px solid var(--red);
+        }
+        
+        .signal-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .signal-type {
+            font-weight: bold;
+        }
+        
+        .signal-price {
+            font-weight: bold;
+        }
+        
+        .signal-details {
+            font-size: 0.9rem;
+            color: #9ea2b0;
+        }
+        
+        footer {
+            grid-area: footer;
+            background-color: var(--darker-bg);
+            border-radius: var(--panel-radius);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 0.9rem;
+        }
+        
+        .status-bar {
+            display: flex;
+            width: 100%;
+            justify-content: space-between;
+        }
+        
+        .btn {
+            background-color: var(--blue);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+            width: 100%;
+        }
+        
+        .btn i {
+            margin-right: 8px;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+        }
+        
+        .btn.green {
+            background-color: var(--green);
+        }
+        
+        .btn.red {
+            background-color: var(--red);
+        }
+        
+        /* Loading animation */
+        .loader {
+            border: 3px solid var(--light-bg);
+            border-top: 3px solid var(--blue);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-left: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 180px 1fr 250px;
+            }
+        }
+        
+        @media (max-width: 992px) {
+            .container {
+                grid-template-columns: 1fr;
+                grid-template-areas: 
+                    "header"
+                    "main"
+                    "panels"
+                    "footer";
+                grid-template-rows: auto;
+            }
+            
+            sidebar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo"><i class="fas fa-chart-line"></i>TRADEPREDICT PRO</div>
+            <div class="symbol-search">
+                <select id="symbol-select">
+                    <option value="BTCUSD">BTC/USD</option>
+                    <option value="ETHUSD">ETH/USD</option>
+                    <option value="AAPL">AAPL</option>
+                    <option value="TSLA">TSLA</option>
+                    <option value="SPX500">S&P 500</option>
+                </select>
+            </div>
+            <div class="timeframe-selector">
+                <div class="timeframe-btn active" data-timeframe="1">1D</div>
+                <div class="timeframe-btn" data-timeframe="7">1W</div>
+                <div class="timeframe-btn" data-timeframe="30">1M</div>
+                <div class="timeframe-btn" data-timeframe="90">3M</div>
+            </div>
+        </header>
+        
+        <sidebar>
+            <h3><i class="fas fa-chart-bar"></i> Indicators</h3>
+            <ul class="indicator-list">
+                <li><i class="fas fa-wave-square"></i> Moving Averages</li>
+                <li><i class="fas fa-balance-scale"></i> RSI</li>
+                <li><i class="fas fa-compress-alt"></i> MACD</li>
+                <li><i class="fas fa-road"></i> Bollinger Bands</li>
+                <li><i class="fas fa-braille"></i> Stochastic RSI</li>
+                <li><i class="fas fa-chart-pie"></i> Volume Profile</li>
+                <li><i class="fas fa-ruler-combined"></i> Fibonacci</li>
+                <li><i class="fas fa-cloud"></i> Ichimoku Cloud</li>
+            </ul>
+            
+            <h3><i class="fas fa-chess"></i> Strategies</h3>
+            <ul class="indicator-list">
+                <li><i class="fas fa-long-arrow-alt-up"></i> Trend Following</li>
+                <li><i class="fas fa-retweet"></i> Mean Reversion</li>
+                <li><i class="fas fa-door-open"></i> Breakout Trading</li>
+                <li><i class="fas fa-exchange-alt"></i> Swing Trading</li>
+            </ul>
+        </sidebar>
+        
+        <main>
+            <div class="chart-container">
+                <canvas id="price-chart" class="chart"></canvas>
+            </div>
+        </main>
+        
+        <div class="panels">
+            <div class="panel">
+                <div class="panel-title"><i class="fas fa-bell"></i> Trading Signals</div>
+                <div id="signals-container">
+                    <!-- Signals will be populated by JavaScript -->
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-title"><i class="fas fa-globe"></i> Market Overview</div>
+                <div id="market-overview">
+                    <p>BTC/USD: <span class="price-up">+2.3%</span></p>
+                    <p>ETH/USD: <span class="price-down">-1.2%</span></p>
+                    <p>S&P 500: <span class="price-up">+0.8%</span></p>
+                    <p>Gold: <span class="price-up">+0.5%</span></p>
+                    <p>Oil: <span class="price-down">-1.7%</span></p>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-title"><i class="fas fa-tools"></i> Trading Tools</div>
+                <button class="btn" id="analyze-btn"><i class="fas fa-brain"></i> Analyze Market</button>
+                <button class="btn green" id="simulate-btn"><i class="fas fa-play-circle"></i> Run Simulation</button>
+                <button class="btn red" id="reset-btn"><i class="fas fa-redo"></i> Reset</button>
+                
+                <div style="margin-top: 15px;">
+                    <p>Risk Level: <input type="range" min="1" max="10" value="5" id="risk-slider"></p>
+                    <p>Trade Amount: <input type="number" value="1000" id="trade-amount"> USD</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <div class="status-bar">
+                <div>Connection: <span style="color: var(--green)">Stable</span></div>
+                <div>Data: Live Simulation</div>
+                <div>Last Update: <span id="last-update"></span></div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set last update time
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+            
+            // Generate sample price data
+            function generateSampleData(timeframe = 30) {
+                const data = [];
+                const now = luxon.DateTime.now();
+                let price = 50000;
+                
+                for (let i = timeframe; i >= 0; i--) {
+                    const date = now.minus({days: i});
+                    // Random price movement with more realistic patterns
+                    const volatility = 0.02; // 2% daily volatility
+                    const change = price * volatility * (Math.random() - 0.5);
+                    price += change;
+                    
+                    // Generate OHLC data
+                    const open = price;
+                    const high = price + Math.abs(price * 0.01 * Math.random());
+                    const low = price - Math.abs(price * 0.01 * Math.random());
+                    const close = price + (price * 0.005 * (Math.random() - 0.5));
+                    
+                    data.push({
+                        x: date.toJSDate(),
+                        y: close,
+                        o: open,
+                        h: high,
+                        l: low,
+                        c: close
+                    });
+                }
+                
+                return data;
+            }
+            
+            // Create chart
+            const ctx = document.getElementById('price-chart').getContext('2d');
+            let chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'BTC/USD',
+                        data: generateSampleData(),
+                        borderColor: '#26a69a',
+                        backgroundColor: 'rgba(38, 166, 154, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.1,
+                        pointRadius: 0,
+                        pointHoverRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: {
+                                unit: 'day'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#d1d4dc'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#d1d4dc',
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#d1d4dc'
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(28, 32, 45, 0.9)',
+                            titleColor: '#d1d4dc',
+                            bodyColor: '#d1d4dc',
+                            borderColor: '#2a2e39',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    return Price: $${context.raw.y.toLocaleString()};
+                                }
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+            
+            // Generate trading signals
+            function generateSignals() {
+                const signalsContainer = document.getElementById('signals-container');
+                signalsContainer.innerHTML = '';
+                
+                // Show loading
+                signalsContainer.innerHTML = '<div class="signal"><div class="signal-header"><span class="signal-type">Analyzing</span><span class="loader"></span></div><div class="signal-details"><p>Generating trading signals...</p></div></div>';
+                
+                // Simulate analysis delay
+                setTimeout(() => {
+                    // Generate random signals
+                    const signalTypes = ['BUY', 'SELL'];
+                    const symbols = ['BTC/USD', 'ETH/USD', 'AAPL', 'TSLA', 'SPX500'];
+                    const currentSymbol = document.getElementById('symbol-select').value;
+                    
+                    // Clear loading
+                    signalsContainer.innerHTML = '';
+                    
+                    // Generate 2-4 signals
+                    const numSignals = Math.floor(Math.random() * 3) + 2;
+                    
+                    for (let i = 0; i < numSignals; i++) {
+                        const type = signalTypes[Math.floor(Math.random() * signalTypes.length)];
+                        const symbol = symbols[Math.floor(Math.random() * symbols.length)];
+                        const price = (Math.random() * 100000).toFixed(2);
+                        const stopLoss = (type === 'BUY' ? price * 0.95 : price * 1.05).toFixed(2);
+                        const takeProfit = (type === 'BUY' ? price * 1.08 : price * 0.92).toFixed(2);
+                        const confidence = (70 + Math.random() * 25).toFixed(0);
+                        
+                        const signalEl = document.createElement('div');
+                        signalEl.className = signal ${type.toLowerCase()};
+                        signalEl.innerHTML = `
+                            <div class="signal-header">
+                                <span class="signal-type">${type} ${symbol}</span>
+                                <span class="signal-price">$${price}</span>
+                            </div>
+                            <div class="signal-details">
+                                <p>Stop Loss: $${stopLoss}</p>
+                                <p>Take Profit: $${takeProfit}</p>
+                                <p>Confidence: ${confidence}%</p>
+                                <p>Risk/Reward: 1:${(type === 'BUY' ? (takeProfit/price - 1) / (1 - stopLoss/price) : (1 - takeProfit/price) / (stopLoss/price - 1)).toFixed(2)}</p>
+                            </div>
+                        `;
+                        
+                        signalsContainer.appendChild(signalEl);
+                    }
+                    
+                    // Add a summary signal for the current symbol
+                    const currentPrice = chart.data.datasets[0].data[chart.data.datasets[0].data.length - 1].y;
+                    const currentType = Math.random() > 0.5 ? 'BUY' : 'SELL';
+                    const currentStopLoss = (currentType === 'BUY' ? currentPrice * 0.94 : currentPrice * 1.06).toFixed(2);
+                    const currentTakeProfit = (currentType === 'BUY' ? currentPrice * 1.12 : currentPrice * 0.88).toFixed(2);
+                    const currentConfidence = (75 + Math.random() * 20).toFixed(0);
+                    
+                    const currentSignalEl = document.createElement('div');
+                    currentSignalEl.className = signal ${currentType.toLowerCase()};
+                    currentSignalEl.innerHTML = `
+                        <div class="signal-header">
+                            <span class="signal-type">${currentType} ${document.getElementById('symbol-select').options[document.getElementById('symbol-select').selectedIndex].text}</span>
+                            <span class="signal-price">$${currentPrice.toFixed(2)}</span>
+                        </div>
+                        <div class="signal-details">
+                            <p>Stop Loss: $${currentStopLoss}</p>
+                            <p>Take Profit: $${currentTakeProfit}</p>
+                            <p>Confidence: ${currentConfidence}%</p>
+                            <p>Risk/Reward: 1:${(currentType === 'BUY' ? (currentTakeProfit/currentPrice - 1) / (1 - currentStopLoss/currentPrice) : (1 - currentTakeProfit/currentPrice) / (currentStopLoss/currentPrice - 1)).toFixed(2)}</p>
+                        </div>
+                    `;
+                    
+                    signalsContainer.insertBefore(currentSignalEl, signalsContainer.firstChild);
+                    
+                }, 1500);
+            }
+            
+            // Initial signals
+            generateSignals();
+            
+            // Timeframe selector
+            const timeframeBtns = document.querySelectorAll('.timeframe-btn');
+            timeframeBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    timeframeBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Update chart with new timeframe
+                    const timeframe = parseInt(this.dataset.timeframe);
+                    chart.data.datasets[0].data = generateSampleData(timeframe);
+                    chart.update();
+                    
+                    // Generate new signals
+                    generateSignals();
+                });
+            });
+            
+            // Symbol selector
+            document.getElementById('symbol-select').addEventListener('change', function() {
+                const symbol = this.value;
+                chart.data.datasets[0].label = symbol;
+                chart.data.datasets[0].data = generateSampleData(parseInt(document.querySelector('.timeframe-btn.active').dataset.timeframe));
+                chart.update();
+                generateSignals();
+            });
+            
+            // Analyze button
+            document.getElementById('analyze-btn').addEventListener('click', function() {
+                this.innerHTML = '<i class="fas fa-brain"></i> Analyzing... <span class="loader"></span>';
+                setTimeout(() => {
+                    this.innerHTML = '<i class="fas fa-brain"></i> Analyze Market';
+                    generateSignals();
+                }, 1500);
+            });
+            
+            // Simulate button
+            document.getElementById('simulate-btn').addEventListener('click', function() {
+                alert('Running trading simulation with historical data...\n\nSimulation complete! hypothetical return: ' + (Math.random() * 30).toFixed(2) + '%');
+            });
+            
+            // Reset button
+            document.getElementById('reset-btn').addEventListener('click', function() {
+                chart.data.datasets[0].data = generateSampleData(parseInt(document.querySelector('.timeframe-btn.active').dataset.timeframe));
+                chart.update();
+                generateSignals();
+            });
+            
+            // Update time every minute
+            setInterval(() => {
+                document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+            }, 60000);
+            
+            // Simulate live price updates
+            setInterval(() => {
+                // Occasionally update the price
+                if (Math.random() > 0.7) {
+                    const data = chart.data.datasets[0].data;
+                    const lastPrice = data[data.length - 1].y;
+                    const change = lastPrice * 0.001 * (Math.random() - 0.5);
+                    const newPrice = lastPrice + change;
+                    
+                    // Add new data point
+                    const now = new Date();
+                    data.push({
+                        x: now,
+                        y: newPrice,
+                        o: lastPrice,
+                        h: Math.max(lastPrice, newPrice) + Math.random() * 10,
+                        l: Math.min(lastPrice, newPrice) - Math.random() * 10,
+                        c: newPrice
+                    });
+                    
+                    // Remove oldest point if we have too many
+                    if (data.length > 100) {
+                        data.shift();
+                    }
+                    
+                    chart.update('quiet');
+                    
+                    // Occasionally generate new signals
+                    if (Math.random() > 0.8) {
+                        generateSignals();
+                    }
+                }
+            }, 5000);
+        });
+    </script>
+</body>
+</html>
